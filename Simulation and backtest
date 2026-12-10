@@ -1,0 +1,121 @@
+# Algo Trading System — Risk Engine + Backtest Validation Framework
+
+**Status: INACTIVE — PRE-DEPLOYMENT.** Simulation and backtest only. No exchange
+connection, no live capital, no API keys. Do not connect real funds without a new
+explicit human authorization and a full live-readiness review.
+
+Mandate v1.0 — crypto perpetual futures (BTC/ETH), USD 10,000 reference account.
+
+## Priority of objectives (locked)
+
+1. Capital preservation
+2. Risk management
+3. Consistency
+4. Risk-adjusted returns
+5. Profitability
+
+## Hard risk limits (locked in `risk_config.json` — `mandate_locked`)
+
+Loading a config that changes any of these values raises `ConfigLockError`.
+
+| Limit | Value | Action |
+| --- | --- | --- |
+| Daily loss limit | 2% of equity | Daily halt, auto-resume next UTC day |
+| Weekly loss limit | 4% of equity | Weekly pause until next ISO week |
+| Drawdown warning | 7% from HWM | Position size halved (0.5x multiplier) |
+| Max drawdown | 10% from HWM | Full shutdown, manual authorization required to restart |
+| Risk per trade | 0.25% – 0.5% of equity | Orders outside band rejected |
+| Min trade sample | 200 trades | Statistics flagged PRELIMINARY below this |
+| Sharpe minimum | 1.5 (preferred 2.0) | Gate for any strategy candidate |
+| Profit factor minimum | 1.5 | Gate for any strategy candidate |
+
+Forbidden by mandate (engine-enforced): no adding to losers / averaging down, no
+widening or removing stops, no martingale or doubling-down.
+
+## Approved operating defaults
+
+Approved by the account owner on 2026-12-10 (Phase 1 report, Table 9). Locked as
+operating parameters in `risk_config.json` — any change requires new explicit human
+approval.
+
+| Parameter | Value |
+| --- | --- |
+| Max leverage | 3.0x |
+| Max concurrent positions | 3 |
+| Max gross notional | 200% of equity |
+| Max notional per position | 100% of equity |
+| Stop distance band | 0.3% – 5.0% |
+| Drawdown-warning sizing multiplier | 0.5 |
+| Drawdown-warning clear (hysteresis) | −5% from HWM |
+| Min daily observations for Sharpe | 30 |
+
+## Verification status
+
+| Item | Result |
+| --- | --- |
+| Risk engine test suite (`test_risk_engine.py`) | **24 / 24 passed** |
+| Backtest engine test suite (`test_backtest_engine.py`) | **21 / 21 passed** |
+| Phase 1 stress simulation (`simulate_phase1.py`) | All circuit breakers triggered; final equity 8,987.60 (from 10,000); max DD 10.70%; 36 trades; full shutdown + manual restart verified |
+| Phase 2 reference run (`run_phase2_reference.py`) | DonchianTrend **reference only — not a candidate**: 4h bars 172 trades, +33.15%, max DD 8.89%, Sharpe 0.84 (below 1.5 gate), PF 1.56; daily bars 2 trades, +1.96% |
+
+Phase 2 reference numbers are reported honestly: the Sharpe of 0.84 does **not**
+meet the 1.5 mandate gate. The reference strategy exists only to exercise the
+backtest engine end-to-end. Strategy candidates will be evaluated separately
+against all gates (Sharpe ≥ 1.5, PF ≥ 1.5, ≥ 200 trades, drawdown behavior).
+
+## Repository layout
+
+```
+algo_trading_system/
+├── risk_engine.py            # Phase 1: mandate-locked risk engine
+│                             #   4-state machine, order gating, stop supervision,
+│                             #   anti-martingale, tamper-evident state + audit log
+├── risk_config.json          # Locked mandate limits + approved defaults + approval record
+├── test_risk_engine.py       # 24-test verification suite
+├── simulate_phase1.py        # Deterministic stress scenario (all breakers)
+├── backtest_engine.py        # Phase 2: bar-replay backtest framework
+│                             #   fill accounting, lookahead protection, fees,
+│                             #   pessimistic same-bar rule, independent PnL replay
+├── test_backtest_engine.py   # 21-test verification suite
+├── run_phase2_reference.py   # Donchian trend reference backtest
+├── fetch_market_data.py      # BTC/ETH daily candles (Binance public klines API)
+├── fetch_market_data_4h.py   # BTC/ETH 4h candles (Binance public klines API)
+├── data/                     # Market data + integrity manifests
+├── outputs/                  # Key run outputs, test summaries, figures, audit logs
+├── report_assets/            # HTML sources for report figures
+└── reports/                  # Phase 1 & Phase 2 verification report PDFs
+```
+
+## How to run
+
+Python 3.10+ required. **No third-party dependencies — standard library only.**
+
+```bash
+# Verification suites
+python3 test_risk_engine.py        # expect: 24/24 PASS
+python3 test_backtest_engine.py    # expect: 21/21 PASS
+
+# Simulations / backtests
+python3 simulate_phase1.py         # stress scenario -> outputs/
+python3 run_phase2_reference.py    # reference backtest -> outputs/phase2_reference_*/
+
+# Refresh market data (public API, no key needed)
+python3 fetch_market_data.py
+python3 fetch_market_data_4h.py
+```
+
+Per-test scratch folders under `outputs/` are regenerated by the suites and are
+gitignored; run the suites to reproduce them.
+
+## Market data
+
+BTC/ETH perpetual candles fetched from the Binance public klines API (no
+authentication). Integrity manifests (`data/manifest_4h.json`,
+`data/fetch_meta.json`) record row counts and hashes so any tampering with the
+backtest data is detectable.
+
+## Disclaimer
+
+Educational and research use. Nothing here is financial advice. Trading
+cryptocurrency perpetual futures involves substantial risk of loss. Past
+backtest performance does not guarantee future results.
