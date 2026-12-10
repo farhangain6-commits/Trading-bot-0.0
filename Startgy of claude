@@ -1,0 +1,34 @@
+institutional time-and-calendar Forex strategy that uses zero technical indicators, chart patterns, or specific candlestick timeframes,. Instead, it trades predictable institutional currency flows around bank fixings and corporate settlement schedules across two major pairs: USD/JPY and EUR/USD,.
+​1. Core Philosophy & Edge
+​Institutional Flow Over Technicals: Rather than fitting curves to historical price indicators, Claude modeled real-world corporate and interbank settlement behavior.
+​Intraday Flat Rule: All three sub-strategies open and close strictly on the clock within the same trading day—no positions are held overnight.
+​2. The Three Sub-Strategies (Exact Rules)
+​Trade 1 & Trade 2: Tokyo Fixing ("Gotobi" Days) on USD/JPY
+​Economic Rationale: Every morning at 9:55 AM Tokyo time (JST), Japanese banks set the daily foreign exchange reference rate (Nakane fixing) for their corporate clients. On Japanese corporate settlement dates—known as Gotobi days—companies pay overseas bills and require US dollars, creating upward pressure on USD/JPY before the fixing and a mean-reverting pullback afterward.
+​Active Calendar Dates: Executed only on the 5th, 10th, 15th, 20th, 25th, and 30th of each month.
+​Weekend Adjustment: If a target date falls on a Saturday or Sunday, the trades shift to the Friday immediately preceding it.
+​February Exception: The 30th is simply skipped in February.
+​Trade 1 (Pre-Fixing Long):
+​Entry: Buy USD/JPY at 9:30 AM Tokyo time.
+​Stop-Loss: 0.5% away from the entry price.
+​Time Exit: Close the long position at 9:55 AM Tokyo time (the exact moment of the bank fixing).
+​Base Sizing: 1.7 lots per $10,000 of account equity.
+​Trade 2 (Post-Fixing Short):
+​Entry: Immediately reverse and short USD/JPY at 9:55 AM Tokyo time.
+​Stop-Loss: 0.5% away from the entry price.
+​Time Exit: Close the short position at 10:30 AM Tokyo time.
+​Base Sizing: 0.7 lots per $10,000 of account equity.
+​Trade 3: London Morning Session on EUR/USD
+​Active Days: Executed every weekday (Monday through Friday).
+​Entry: Short EUR/USD at 9:00 AM London time.
+​Stop-Loss: 1.0% away from the entry price.
+​Time Exit: Close the short position at 1:00 PM London time.
+​Base Sizing: ~0.6 lots per $10,000 of account equity.
+​3. Dynamic Alpha-Decay Circuit Breaker (Regime Filter)
+​To prevent continuing to trade an institutional anomaly after banks or corporations change their execution habits, Claude included an automated self-monitoring filter across all three setups:
+​Continuous Paper Tracking: For each of the three trades independently, the algorithm logs simulated ("paper") trade outcomes every eligible day—even when live trading for that setup is paused.
+​Pause Condition: If the rolling sum of a setup's paper results over the last 2 years drops below zero (a net loss), the strategy stops taking live trades for that specific setup.
+​Resume Condition: It continues tracking paper trades in the background and resumes live execution only after that setup's rolling 2-year paper performance turns positive again.
+Transaction Cost Sensitivity: Because the strategy executes roughly 350 to 390 trades per year with substantial leverage (up to 1.7 lots per $10k) to capture small intraday moves, execution costs heavily impact net returns,. Under baseline assumptions (0.1 pip spread + $3.50/lot round-turn commission), it paid over $16,000 in commissions during the 2021–2026 test,. Doubling commissions to $7.00/lot cut annualized returns from 34.7% to 24.0% and nearly halved the Calmar ratio from 1.53 to 0.81.
+​Structural Edge Decay: While the rolling 2-year paper-trade filter mitigates prolonged drawdowns if an edge fades, it inherently lags—meaning the strategy must suffer a sustained losing period before pausing,.
+​For additional context on building autonomous Forex session strategies around the Tokyo market open, see Day Trading The Tokyo Session, which covers intraday execution setups during Tokyo trading hours.
